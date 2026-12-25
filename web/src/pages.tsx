@@ -13,11 +13,12 @@ const Page = ({ title, children }: { title: string; children: React.ReactNode })
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-2 text-lg font-bold text-slate-900 dark:text-white">{children}</h2>;
 
 export function Home({ preset, title }: { preset?: { from: string; to: string }; title?: string }) {
+  const user = useUser();
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12">
       <h1 className="text-center text-3xl sm:text-5xl font-extrabold tracking-tight">{title ? <>Convert <span className="make-gradient-text">{title}</span></> : <>Convert files. <span className="make-gradient-text">Any format you need.</span></>}</h1>
       <p className="text-center mt-3 mb-6 text-slate-500 dark:text-slate-400">Video, audio, images and documents. Free, no sign-up needed.</p>
-      <Converter key={preset ? preset.from + preset.to : 'all'} preset={preset} />
+      <Converter key={`${user?.uid ?? 'guest'}-${preset ? preset.from + preset.to : 'all'}`} preset={preset} />
 
       <h2 className="mt-10 text-lg font-bold">Popular conversions</h2>
       <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -48,21 +49,26 @@ export const Formats = () => (
 
 export function HistoryPage() {
   const user = useUser();
-  const [items, setItems] = useState<Entry[]>(readLocal);
+  const [items, setItems] = useState<Entry[]>([]);
   const [err, setErr] = useState('');
   useEffect(() => {
-    setErr('');
-    if (!user) return setItems(readLocal());
-    api('/api/history').then(d => setItems(d.off ? readLocal() : d.items)).catch(e => setErr(e.message));
+    let current = true;   // ignore an answer that arrives after the account changed
+    setErr(''); setItems([]);
+    if (user) api('/api/history').then(d => current && setItems(d.off ? readLocal() : d.items)).catch(e => current && setErr(e.message));
+    return () => { current = false; };
   }, [user]);
   async function clear() {
     if (!confirm('Clear your conversion history?')) return;
-    try { if (user) await api('/api/history', { method: 'DELETE' }); clearLocal(); setItems([]); } catch (e: any) { setErr(e.message); }
+    try { await api('/api/history', { method: 'DELETE' }); clearLocal(); setItems([]); } catch (e: any) { setErr(e.message); }
   }
+  if (!user) return (
+    <Page title="History">
+      <p>Guests don't have a history. Sign in to keep a list of the files you convert.</p>
+      <GoogleButton className="max-w-xs" />
+    </Page>);
   return (
     <Page title="History">
-      <p className="text-sm">Only file names and formats are kept, never the files. {user ? 'Synced with your Google account.' : 'Saved on this device. Sign in to sync it.'}</p>
-      {!user && <GoogleButton className="max-w-xs" />}
+      <p className="text-sm">Only file names and formats are kept, never the files.</p>
       {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
       {items.length === 0 ? <p>Nothing here yet. <Link to="/" className="font-semibold text-indigo-600 dark:text-indigo-300">Convert a file</Link></p> : <>
         <ul className="make-card divide-y divide-slate-100 dark:divide-slate-800">{items.map((e, i) => (
@@ -81,6 +87,6 @@ export const Privacy = () => (
   <Page title="Privacy">
     <H>Your files</H><p>JPG, PNG and BMP to JPG, PNG or WebP are usually converted in your browser. Everything else is uploaded to our server, converted, and deleted within 30 minutes. Removing a file from the list deletes it sooner. We don't open, share or train anything on your files.</p>
     <H>Download links</H><p>Each result has a long random link. Anyone who has that link can download the file until it is deleted.</p>
-    <H>What we keep</H><p>If you sign in with Google, we keep your conversion history (file name, formats, size, time) until you clear it. Guests' history stays on their device. Our host keeps basic server logs.</p>
+    <H>What we keep</H><p>If you sign in with Google, we keep your conversion history (file name, formats, size, time) until you clear it. No history is kept for guests. Our host keeps basic server logs.</p>
     <H>Your responsibility</H><p>Only convert files you have the right to use.</p>
   </Page>);

@@ -36,6 +36,8 @@ export function Converter({ preset }: { preset?: { from: string; to: string } })
       fresh.push({ key: nextKey++, file, from, to: preset && options.includes(preset.to) ? preset.to : options[0], status: 'ready', progress: 0 });
     }
     setNote(bad.length ? `Can't convert: ${bad.join(', ')}. See the Formats page for supported types.` : '');
+    // Guests start clean: adding new files clears the ones already finished
+    if (!user && fresh.length) items.filter(i => i.status === 'done' || i.status === 'error').forEach(remove);
     setItems(l => [...l, ...fresh].slice(0, 10));
   }
 

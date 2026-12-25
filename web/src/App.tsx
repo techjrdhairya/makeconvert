@@ -1,21 +1,17 @@
 import { useEffect } from 'react';
 import { History, Home as HomeIcon, Info, LayoutGrid } from 'lucide-react';
 import { wake } from './api';
-import { useUser } from './auth';
+import { AccountMenu } from './AccountMenu';
+import { useAuth, useUser } from './auth';
 import { ErrorBoundary } from './ErrorBoundary';
-import { authErrorText, signInGoogle, signOutUser } from './firebase';
+import { authErrorText, signInGoogle } from './firebase';
 import { label, outputsFor, POPULAR } from './formats';
-import { MakeLogo } from './MakeLogo';
+import { Logo } from './logo';
 import { About, Formats, HistoryPage, Home, Privacy } from './pages';
 import { Link, usePath } from './router';
 import { ThemeToggle } from './theme';
+import { Welcome } from './Welcome';
 
-const Glyph = () => (
-  <g stroke="#fff" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" fill="none">
-    <path d="M128 232v-6c0-40 32-72 72-72h176M326 104l50 50-50 50" />
-    <path d="M384 280v6c0 40-32 72-72 72H136M186 308l-50 50 50 50" />
-  </g>);
-const Logo = () => <MakeLogo product="Convert" glyph={<Glyph />} showText className="h-8 w-8" />;
 const NAV = [['/', 'Convert', HomeIcon], ['/formats', 'Formats', LayoutGrid], ['/history', 'History', History], ['/about', 'About', Info]] as const;
 
 function Header({ path }: { path: string }) {
@@ -27,9 +23,7 @@ function Header({ path }: { path: string }) {
         <nav className="flex-1 hidden md:flex gap-1 ml-4">{NAV.map(([to, l]) => <Link key={to} to={to} className={`make-btn make-btn-ghost ${path === to ? '!bg-indigo-50 !text-indigo-700 dark:!bg-indigo-500/15 dark:!text-indigo-300' : ''}`}>{l}</Link>)}</nav>
         <div className="flex-1 md:hidden" />
         <ThemeToggle />
-        {user
-          ? <button type="button" title={`Sign out (${user.email})`} aria-label="Sign out" className="h-8 w-8 shrink-0 rounded-full overflow-hidden make-gradient text-white text-sm font-bold" onClick={() => confirm('Sign out?') && signOutUser()}>{user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : (user.displayName || user.email || '?')[0].toUpperCase()}</button>
-          : <button type="button" className="make-btn make-btn-primary" onClick={() => signInGoogle().catch(e => alert(authErrorText(e)))}>Sign in</button>}
+        {user ? <AccountMenu /> : <button type="button" className="make-btn make-btn-primary" onClick={() => signInGoogle().catch(e => alert(authErrorText(e)))}>Sign in</button>}
       </div>
     </header>
   );
@@ -52,11 +46,14 @@ function Footer() {
 export default function App() {
   const path = usePath().replace(/(.)\/+$/, '$1');
   useEffect(wake, []);
+  const { user, ready, guest } = useAuth();
   const m = /^\/([a-z0-9]+)-to-([a-z0-9]+)$/.exec(path);
   const preset = m && outputsFor(m[1]).includes(m[2]) ? { from: m[1], to: m[2] } : undefined;
   const title = preset ? POPULAR.find(p => p[0] === preset.from && p[1] === preset.to)?.[2] ?? `${label(preset.from)} to ${label(preset.to)}` : undefined;
   useEffect(() => { document.title = title ? `${title} · MakeConvert` : 'MakeConvert'; }, [title]);
   const page = path === '/formats' ? <Formats /> : path === '/history' ? <HistoryPage /> : path === '/about' ? <About /> : path === '/privacy' ? <Privacy /> : <Home preset={preset} title={title} />;
+  // Start page until the visitor signs in or picks guest. Privacy stays readable without either.
+  if (!user && !guest && path !== '/privacy') return ready ? <Welcome /> : <div className="min-h-screen" aria-busy="true" />;
   return (
     <div className="min-h-screen flex flex-col">
       <Header path={path} />
