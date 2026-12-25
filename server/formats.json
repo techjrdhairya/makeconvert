@@ -1,0 +1,13 @@
+{
+  "aliases": { "jpeg": "jpg", "tif": "tiff", "heif": "heic", "htm": "html", "markdown": "md", "mpeg": "mpg" },
+  "groups": [
+    { "id": "video", "name": "Video", "inputs": ["mp4","mov","mkv","webm","avi","flv","wmv","m4v","3gp","mpg"], "outputs": ["mp3","mp4","mov","mkv","webm","avi","gif","wav","m4a","aac","ogg","flac","opus"] },
+    { "id": "audio", "name": "Audio", "inputs": ["mp3","wav","m4a","aac","ogg","flac","opus","wma","amr"], "outputs": ["mp3","wav","m4a","aac","ogg","flac","opus"] },
+    { "id": "image", "name": "Images", "inputs": ["jpg","png","webp","gif","bmp","tiff","heic","avif","ico"], "outputs": ["jpg","png","webp","pdf","gif","bmp","tiff","ico"] },
+    { "id": "pdf", "name": "PDF", "inputs": ["pdf"], "outputs": ["docx","doc","txt","odt","rtf","jpg","png"] },
+    { "id": "document", "name": "Documents", "inputs": ["doc","docx","odt","rtf","txt"], "outputs": ["pdf","docx","doc","odt","rtf","txt","html"] },
+    { "id": "markdown", "name": "Markdown", "inputs": ["md"], "outputs": ["pdf","docx","odt","html","txt"] },
+    { "id": "sheet", "name": "Spreadsheets", "inputs": ["xlsx","xls","ods","csv"], "outputs": ["pdf","xlsx","xls","ods","csv","html"] },
+    { "id": "slides", "name": "Presentations", "inputs": ["pptx","ppt","odp"], "outputs": ["pdf","pptx","ppt","odp","jpg","png"] }
+  ]
+}

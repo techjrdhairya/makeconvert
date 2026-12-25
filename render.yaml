@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: makeconvert-api
+    runtime: docker
+    plan: free
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - { key: FIREBASE_SERVICE_ACCOUNT, sync: false }

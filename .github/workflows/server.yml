@@ -1,0 +1,44 @@
+name: Server check
+on:
+  push:
+    paths: ['server/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t api server
+      - name: Start with Render's free memory limit
+        run: |
+          docker run -d --name api --memory 512m -p 8080:8080 api
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/api/health
+      - name: Convert real files
+        run: |
+          printf '# Hello\n\nMakeConvert test.\n' > t.md
+          printf 'name,qty\nbook,4\n' > t.csv
+          docker exec api ffmpeg -v error -f lavfi -i testsrc=size=320x240 -f lavfi -i sine -t 2 -pix_fmt yuv420p /tmp/t.mp4
+          docker cp api:/tmp/t.mp4 t.mp4
+          run() { # input, target, output
+            id=$(curl -fsS --data-binary "@$1" -H 'Content-Type: application/octet-stream' "http://localhost:8080/api/jobs?name=$1&to=$2" | jq -r .id)
+            for i in $(seq 90); do
+              s=$(curl -fsS "http://localhost:8080/api/jobs/$id" | jq -r .status)
+              [ "$s" = done ] && break
+              [ "$s" = error ] && { echo "$1 to $2 failed"; docker logs api; exit 1; }
+              sleep 1
+            done
+            curl -fsS -o "$3" "http://localhost:8080/api/jobs/$id/file"
+            echo "$1 to $2 ok"
+          }
+          run t.mp4 mp3 a.mp3
+          run t.mp4 webm a.webm
+          run t.md docx a.docx
+          run t.md pdf a.pdf
+          run a.pdf docx b.docx
+          run a.pdf jpg a.jpg
+          run a.jpg webp a.webp
+          run t.csv xlsx a.xlsx
+          run a.docx pdf c.pdf
